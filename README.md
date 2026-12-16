@@ -21,6 +21,7 @@ Skript bzw. Plugin für Figma, um den Programmgrafiken NACH der Datenzusammenfü
 - bereinigt Sonderzeichen und Leerzeichen
 - durchsucht alle FRAMES nach einem Bildrahmen mit dem Namen **Speakerbild**
 - lädt das entsprechende Speakerbild und platziert es automatisch in dem Bildrahmen
+  - die Bilder werden mit der Skalierungsmethode **FIT** eingepasst, ohne Beschnitt
   - falls mehrere Speaker im Frame vorhanden sind, werden zusätzliche Bild-Instanzen geklont und entsprechend mit Bildern belegt
 - zeigt während der Bearbeitung den Fortschritt als aktuelle Grafik/Gesamtzahl an (z. B. **7/21**)
 - meldet fehlende Textfelder oder nicht gefundene Bilddateien per Fehlerliste im Plugin-Overlay
@@ -107,6 +108,7 @@ Zunächst müssen alle [Voraussetzungen](#voraussetzungen) erfüllt sein.
 - Im Browser `http://localhost:8888/bilder/` öffnen. Eine Antwort **500 Internal Server Error** deutet auf einen Apache-Fehler hin.
 - Wenn das Apache-Fehlerprotokoll `Invalid command 'RewriteEngine'` meldet, ist die vorhandene `.htaccess` veraltet oder `mod_rewrite` deaktiviert. Die aktuelle `.htaccess` aus dem Download nach `/Applications/MAMP/htdocs/` kopieren. Ein Neustart von MAMP ist dafür nicht nötig.
 - Das Plugin zeigt bei fehlgeschlagenen Bildanfragen nun zusätzlich den HTTP-Status bzw. Netzwerkfehler an.
+- Bildanfragen umgehen den lokalen HTTP-Cache. Wenn trotzdem ein veraltetes Bild erscheint, prüfen, ob die aktualisierte Datei bereits im Server-Ordner liegt und ob MAMP auf diesen Ordner zugreift.
 
 ## Plugin aktualisieren
 Wenn eine neuere Version des Plugins verfügbar ist, müssen folgende Schritte erledigt werden, um es korrekt einzubinden:

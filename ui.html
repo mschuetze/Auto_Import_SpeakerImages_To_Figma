@@ -17,7 +17,7 @@
     }
     button {
       padding: 8px 14px;
-      margin-top: 12px;
+      margin-top: 24px;
     }
     .field {
       margin-top: 10px;
@@ -31,6 +31,22 @@
       width: 100%;
       box-sizing: border-box;
       padding: 8px;
+    }
+    .field.toggle-field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .field.toggle-field input {
+      width: auto;
+      margin: 0;
+      padding: 0;
+    }
+    .field.toggle-field label {
+      display: inline;
+      margin: 0;
+      font-size: 14px;
+      font-weight: 400;
     }
     .errorline {
       white-space: pre-wrap;
@@ -60,13 +76,25 @@
 
   <!-- Section-Auswahl -->
   <div id="select">
-    <h2>Section auswählen</h2>
-    <p>Bitte eine Section wählen:</p>
-    <select id="sectionSelect" size="6" style="width:100%"></select>
+    <div class="field">
+      <label for="sectionSelect">Section auswählen</label>
+      <select id="sectionSelect" size="6" style="width:100%"></select>
+    </div>
     <div class="field">
       <label for="conferencePrefix">Konferenzpräfix</label>
       <input id="conferencePrefix" type="text" placeholder="z.B. DOC_NY26" />
       <div id="conferencePrefixHint" class="hint" style="display:none;">Bitte einen Konferenzpräfix eingeben.</div>
+    </div>
+    <div class="field">
+      <label for="imageSelect">Bildquelle wählen</label>
+      <div class="field toggle-field">
+        <input id="figmaOnly" name="imageMode" type="radio" value="figma-only" checked />
+        <label for="figmaOnly">Figma-optimierte Bilder</label>
+      </div>
+      <div class="field toggle-field">
+        <input id="allImages" name="imageMode" type="radio" value="all" />
+        <label for="allImages">alle Bilder</label>
+      </div>
     </div>
     <button id="run">Plugin starten</button>
     <p id="version" class="version"></p>
@@ -158,9 +186,10 @@
     showView("progress");
 
     const ids = Array.from($("#sectionSelect").selectedOptions).map(o => o.value);
+    const figmaOnly = $("#figmaOnly").checked;
 
     setTimeout(() => {
-      parent.postMessage({ pluginMessage: { type: "run-plugin", selectedSectionIds: ids, conferencePrefix } }, "*");
+      parent.postMessage({ pluginMessage: { type: "run-plugin", selectedSectionIds: ids, conferencePrefix, figmaOnly } }, "*");
     }, 0);
   };
 

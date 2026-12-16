@@ -1,10 +1,10 @@
-const PLUGIN_VERSION = "1.5.1";
+const PLUGIN_VERSION = "1.6.5";
 
 function postUIMessage(message) {
   figma.ui.postMessage({ ...message, version: PLUGIN_VERSION });
 }
 
-figma.showUI(__html__, { width: 400, height: 400 });
+figma.showUI(__html__, { width: 400, height: 450 });
 postUIMessage({ type: "progress" });
 
 function getNestedSections(node) {
@@ -80,7 +80,8 @@ figma.ui.onmessage = async (msg) => {
       frames,
       errors,
       conferencePrefix,
-      (current, total) => postUIMessage({ type: "progress-update", current, total })
+      (current, total) => postUIMessage({ type: "progress-update", current, total }),
+      msg.figmaOnly === true
     );
 
     // Ergebnisfenster im regulären Auswahl-Overlay anzeigen
@@ -239,7 +240,10 @@ function getChannelSegment(frame) {
   const height = Math.round(frame.height);
 
   if (width === 1080 && height === 1080) return "SoMe_code";
-  if (width === 500 && height === 400) return "NL";
+  if (
+    (width === 500 && height === 400) ||
+    (width === 500 && height === 450)
+  ) return "NL";
   return "";
 }
 
@@ -290,7 +294,7 @@ function getSpeakerData(frame, errors) {
 // HAUPTFUNKTION
 // ==========================
 
-async function runPlugin(frames, errors, conferencePrefix = "", onProgress = () => {}) {
+async function runPlugin(frames, errors, conferencePrefix = "", onProgress = () => {}, figmaOnly = false) {
   for (let frameIndex = 0; frameIndex < frames.length; frameIndex++) {
     onProgress(frameIndex + 1, frames.length);
     await new Promise(resolve => setTimeout(resolve, 0));
@@ -369,9 +373,12 @@ async function runPlugin(frames, errors, conferencePrefix = "", onProgress = () 
         ("xyz".includes(firstLetter) && "xyz/") ||
         "";
 
+      const figmaFilenameCandidates = [];
       const filenameCandidates = [];
       for (const fn of firstNameVariants.length ? firstNameVariants : [cleanFirstName(firstName)]) {
         for (const ln of lastNameVariants.length ? lastNameVariants : [cleanLastName(lastName)]) {
+          figmaFilenameCandidates.push(`${ln}_${fn}_frei_figma.png`);
+          figmaFilenameCandidates.push(`${ln}_${fn}_dr_frei_figma.png`);
           filenameCandidates.push(
             `${ln}_${fn}_frei.png`,
             `${ln}-${fn}_frei.png`,
@@ -385,7 +392,11 @@ async function runPlugin(frames, errors, conferencePrefix = "", onProgress = () 
         }
       }
 
-      const filenames = [...new Set(filenameCandidates)];
+      const filenames = [...new Set(
+        figmaOnly
+          ? figmaFilenameCandidates
+          : [...figmaFilenameCandidates, ...filenameCandidates]
+      )];
 
       let success = false;
       const tried = [];
@@ -393,10 +404,11 @@ async function runPlugin(frames, errors, conferencePrefix = "", onProgress = () 
 
       for (const f of filenames) {
         const url = baseURL + folder + f;
-        tried.push(url);
+        const requestUrl = `${url}?_=${Date.now()}-${frameIndex}-${i}`;
+        tried.push(requestUrl);
 
         try {
-          const res = await fetch(url);
+          const res = await fetch(requestUrl, { cache: "no-store" });
           if (!res.ok) {
             failureReasons.add(`HTTP ${res.status}`);
             continue;
@@ -404,7 +416,7 @@ async function runPlugin(frames, errors, conferencePrefix = "", onProgress = () 
 
           const buffer = await res.arrayBuffer();
           const image = figma.createImage(new Uint8Array(buffer));
-          nodes[i].fills = [{ type: "IMAGE", scaleMode: "FILL", imageHash: image.hash }];
+          nodes[i].fills = [{ type: "IMAGE", scaleMode: "FIT", imageHash: image.hash }];
           success = true;
           break;
         } catch (error) {
@@ -414,7 +426,7 @@ async function runPlugin(frames, errors, conferencePrefix = "", onProgress = () 
 
       if (!success) {
         errors.push(
-          `⚠️ Kein Bild für "${firstName} ${lastName}" in Frame "${frame.name}"\n` +
+          `⚠️ ${figmaOnly ? "Kein Figma-optimiertes Bild" : "Kein Bild"} für "${firstName} ${lastName}" in Frame "${frame.name}"\n` +
           (failureReasons.size ? `Fehler: ${[...failureReasons].join(", ")}\n` : "") +
           tried.map(t => "  • " + t).join("\n")
         );
